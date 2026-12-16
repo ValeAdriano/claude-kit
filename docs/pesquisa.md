@@ -20,3 +20,27 @@ Pesquisa de 16 de dezembro de 2026. Estrelas medem interesse, não resultado, en
 - [Configurações](https://code.claude.com/docs/en/settings): o Claude Code grava no próprio `settings.json`, por isso o kit mescla em vez de substituir.
 
 As discussões do Reddit não puderam ser lidas diretamente; os relatos vêm do Hacker News e de blogs.
+
+## Skills de frontend
+
+Pesquisa de 16 de dezembro de 2026, em listas do GitHub (ComposioHQ e travisvn/awesome-claude-skills), registros (skills.sh, Tessl) e blogs. As do kit têm licença MIT e foram lidas antes de entrar.
+
+**No kit:**
+
+| Skill | Papel | Origem |
+| --- | --- | --- |
+| `design-guide` | Construir a tela no padrão de produto | Própria |
+| `web-design-guidelines` | Revisar o código de UI | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines), snapshot fixado |
+| `web-quality-audit` | Medir Core Web Vitals, acessibilidade e SEO na página rodando | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills), commit fixado |
+
+**Por stack**, instaladas só no projeto que usa (`.claude/skills/` dele), para não disparar onde não servem:
+
+| Stack | Skill | Instalar |
+| --- | --- | --- |
+| React / Next.js | [react-best-practices](https://github.com/vercel-labs/agent-skills) | `npx skills add vercel-labs/agent-skills --skill vercel-react-best-practices` |
+| shadcn/ui | shadcn oficial | `npx skills add shadcn/ui` |
+| Figma MCP | [figma/mcp-server-guide](https://github.com/figma/mcp-server-guide) | `npx skills add figma/mcp-server-guide --skill figma-design-to-code --skill figma-implement-motion` |
+
+Leia o `SKILL.md` antes de instalar: a skill roda com as suas permissões.
+
+**Fora:** `ui-ux-pro-max` (base grande, repete o `design-guide`), `apple-ui-design` (conflita com o `design-guide`), `tailwind-v4-shadcn` (só serve no setup), skills de Framer Motion, Vue e Svelte (só de comunidade, sem tração). O `frontend-design` já vem como plugin oficial.

@@ -13,6 +13,10 @@ Responda em português. Código, nomes e mensagens de commit seguem o idioma do 
 - Não mexa em código vizinho que não faz parte do pedido; se vir problema nele, avise.
 - Nunca corte validação de entrada, tratamento de erro, segurança ou acessibilidade para encurtar.
 
+## Frontend
+- Tela, componente ou estilo: siga a skill `design-guide`. Design system do projeto vence o guia.
+- Antes de concluir UI, rode `web-design-guidelines` nos arquivos alterados. Skills de stack (React, shadcn, Figma) ficam no projeto: veja `docs/pesquisa.md`.
+
 ## Testes
 - Toda mudança de comportamento vem com teste automatizado no mesmo commit. Bug: primeiro o teste que falha, depois a correção.
 - Durante o desenvolvimento, rode só os testes do setor alterado (tabela "Testes por setor" do projeto; sem tabela, o arquivo ou a pasta de teste correspondente).

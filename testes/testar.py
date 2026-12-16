@@ -163,6 +163,29 @@ class Instalacao(unittest.TestCase):
         self.assertTrue((self.casa / ".claude" / "agents" / "novo.md").is_file())
         self.kit("sincronizar")
 
+    def test_skill_instalada_a_mao_vira_link(self):
+        antiga = self.casa / ".claude" / "skills" / "design-guide"
+        antiga.mkdir(parents=True)
+        (antiga / "SKILL.md").write_text("antiga")
+        self.kit("instalar", "max")
+        self.assertTrue(antiga.is_symlink())
+        self.assertTrue([p for p in (self.casa / ".claude" / "kit-backups").rglob("SKILL.md") if p.read_text() == "antiga"])
+
+
+class Skills(unittest.TestCase):
+    LINK = __import__("re").compile(r"\]\(([^)#\s]+)")
+
+    def test_cabecalho_e_links(self):
+        for pasta in sorted(p for p in (RAIZ / "skills").iterdir() if p.is_dir()):
+            with self.subTest(pasta.name):
+                topo = (pasta / "SKILL.md").read_text().split("---")[1]
+                self.assertIn("name: %s\n" % pasta.name, topo)
+                self.assertIn("description: ", topo)
+                for md in pasta.rglob("*.md"):
+                    for alvo in self.LINK.findall(md.read_text()):
+                        if "://" not in alvo:
+                            self.assertTrue((md.parent / alvo).exists(), "%s -> %s" % (md, alvo))
+
 
 class Barra(unittest.TestCase):
     def test_dados_parciais(self):
