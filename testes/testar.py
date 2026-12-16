@@ -129,13 +129,13 @@ class Instalacao(unittest.TestCase):
         c = self.json(); c["model"] = "sonnet"; self.cfg.write_text(json.dumps(c))
         b = self.repo / "settings" / "base.json"
         d = json.loads(b.read_text())
-        d["permissions"]["allow"].remove("Bash(pytest *)"); d["permissions"]["allow"].append("Bash(cargo test *)")
+        d["permissions"]["allow"].remove("Bash(ruff check *)"); d["permissions"]["allow"].append("Bash(cargo test *)")
         b.write_text(json.dumps(d))
         (self.repo / "agents" / "testador.md").unlink()
         self.assertIn("model: mantido", self.kit("sincronizar"))
         c = self.json()
         self.assertEqual(c["model"], "sonnet")
-        self.assertNotIn("Bash(pytest *)", c["permissions"]["allow"])
+        self.assertNotIn("Bash(ruff check *)", c["permissions"]["allow"])
         self.assertIn("Bash(cargo test *)", c["permissions"]["allow"])
         self.assertFalse(os.path.lexists(str(self.casa / ".claude" / "agents" / "testador.md")))
 
