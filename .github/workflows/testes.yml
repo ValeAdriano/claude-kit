@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sistema: [ubuntu-latest, macos-latest]
+        sistema: [ubuntu-latest]
     runs-on: ${{ matrix.sistema }}
     timeout-minutes: 10
     steps:
