@@ -14,6 +14,8 @@ cd ~/claude-kit
 ./kit instalar pro      # ou: ./kit instalar max
 ```
 
+Quer usar o kit também? Faça um fork para ter a sua cópia, onde você vai personalizar e dar push: `gh repo fork ValeAdriano/claude-kit --clone`, depois `cd claude-kit && ./kit instalar pro`.
+
 Máquina zerada, ou primeira vez subindo o kit? Siga o [passo a passo completo](docs/instalacao.md).
 
 ## Do pedido à main
@@ -74,3 +76,5 @@ claude-kit/
 ```
 
 Este repositório não guarda login, senha, chave nem código de projeto. Mantenha assim.
+
+Licença [MIT](LICENSE).
