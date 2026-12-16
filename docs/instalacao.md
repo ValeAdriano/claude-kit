@@ -76,7 +76,7 @@ gh repo edit --description "Meu ambiente do Claude Code: agentes, regras e prote
 gh repo view --web
 ```
 
-A aba **Actions** roda os testes do kit no Linux e no macOS a cada push na `main`. Espere o primeiro ficar verde.
+A aba **Actions** roda os testes do kit no Linux a cada push na `main` (no macOS, rode `python3 testes/testar.py` localmente). Espere o primeiro ficar verde.
 
 ## 3. Instalar o kit no Mac
 
