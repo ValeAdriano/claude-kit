@@ -71,12 +71,17 @@ class Instalacao(unittest.TestCase):
         shutil.copytree(str(RAIZ), str(self.repo), ignore=shutil.ignore_patterns(".git", "__pycache__"))
         self.casa = self.tmp / "casa"
         self.cfg = self.casa / ".claude" / "settings.json"
+        # `claude` falso: o checar não pode depender do que está instalado na máquina do teste (ex.: CI).
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        (self.bin / "claude").write_text("#!/bin/sh\necho '9.9.9 (Claude Code)'\n")
+        (self.bin / "claude").chmod(0o755)
 
     def tearDown(self):
         shutil.rmtree(str(self.tmp))
 
     def kit(self, *a, erro=False):
-        r = subprocess.run([sys.executable, str(self.repo / "kit")] + list(a), env=dict(os.environ, HOME=str(self.casa)),
+        r = subprocess.run([sys.executable, str(self.repo / "kit")] + list(a), env=dict(os.environ, HOME=str(self.casa), PATH=str(self.bin) + os.pathsep + os.environ.get("PATH", "")),
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         if not erro:
             self.assertEqual(r.returncode, 0, r.stdout)
