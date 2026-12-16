@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""claude-kit: instala e sincroniza a mesma configuração do Claude Code em várias máquinas.
+
+  ./kit instalar max|pro   primeira vez nesta máquina
+  kit sincronizar          baixa o kit e reaplica
+  kit checar               confere a instalação (não muda nada)
+  kit remover              desfaz o que o kit colocou
+"""
+import copy, json, os, shutil, subprocess, sys, time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent
+CASA = Path.home()
+CL = CASA / ".claude"
+ATALHO = CL / "kit"
+CONFIG = CL / "settings.json"
+ESTADO = CL / "kit-estado.json"       # perfil e o que o kit aplicou por último
+COMANDO = CASA / ".local" / "bin" / "kit"
+IMPORTA = "@~/.claude/kit/CLAUDE.md"
+PERFIS = ("max", "pro")
+FALTA = object()
+
+
+def ler(p, padrao=None):
+    if not p.exists():
+        return {} if padrao is None else padrao
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:
+        sys.exit("ERRO: %s não é JSON válido (%s). Nada foi alterado." % (p, e))
+
+
+def gravar(p, dados):
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(dados, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if p.exists():
+        shutil.copymode(str(p), str(tmp))
+    os.replace(str(tmp), str(p.resolve() if p.is_symlink() else p))
+
+
+def juntar(a, b):
+    """Soma perfil à base."""
+    r = copy.deepcopy(a)
+    for k, v in b.items():
+        r[k] = juntar(r[k], v) if isinstance(v, dict) and isinstance(r.get(k), dict) else copy.deepcopy(v)
+    return r
+
+
+def aplicar(atual, antes, novo, avisos, caminho=""):
+    """Merge de três vias: o que você mudou na máquina fica; o resto segue o kit."""
+    r = copy.deepcopy(atual)
+    for k in list(dict.fromkeys(list(antes) + list(novo))):
+        v, a, n = r.get(k, FALTA), antes.get(k, FALTA), novo.get(k, FALTA)
+        aqui = caminho + k
+        if isinstance(n, dict) or (n is FALTA and isinstance(a, dict)):
+            if v is not FALTA and not isinstance(v, dict):
+                avisos.append("%s tem outro formato nesta máquina; mantido" % aqui)
+                continue
+            sub = aplicar({} if v is FALTA else v, a if isinstance(a, dict) else {},
+                          n if isinstance(n, dict) else {}, avisos, aqui + ".")
+            if sub:
+                r[k] = sub
+            else:
+                r.pop(k, None)
+        elif isinstance(n, list) or (n is FALTA and isinstance(a, list)):
+            if v is not FALTA and not isinstance(v, list):
+                avisos.append("%s tem outro formato nesta máquina; mantido" % aqui)
+                continue
+            velhos, novos = (a if isinstance(a, list) else []), (n if isinstance(n, list) else [])
+            lista = [x for x in ([] if v is FALTA else v) if x not in velhos or x in novos]
+            lista += [x for x in novos if x not in lista]
+            if lista:
+                r[k] = lista
+            else:
+                r.pop(k, None)
+        elif a is FALTA:                       # chave nova no kit
+            if v is not FALTA and v != n:
+                avisos.append("%s: %r trocado por %r (o anterior está no backup)" % (aqui, v, n))
+            r[k] = n
+        elif v == a or v == n:                 # ninguém mexeu nesta máquina
+            if n is FALTA:
+                r.pop(k, None)
+            else:
+                r[k] = n
+        else:                                  # você mudou nesta máquina
+            avisos.append("%s: mantido o valor desta máquina" % aqui)
+    return r
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(REPO)] + list(args), stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, universal_newlines=True)
+
+
+class Backup:
+    def __init__(self):
+        self.dir = CL / "kit-backups" / time.strftime("%Y%m%d-%H%M%S")
+
+    def guardar(self, p, mover=False):
+        destino = self.dir / p.relative_to(CASA)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        if mover:
+            shutil.move(str(p), str(destino))
+            print("  guardado em backup: %s" % p)
+        else:
+            shutil.copy2(str(p), str(destino))
+
+
+def itens():
+    for p in sorted((REPO / "agents").glob("*.md")):
+        yield CL / "agents" / p.name, ATALHO / "agents" / p.name
+    for p in sorted((REPO / "skills").iterdir()):
+        if (p / "SKILL.md").is_file():
+            yield CL / "skills" / p.name, ATALHO / "skills" / p.name
+
+
+def ligar(destino, alvo, bk):
+    if destino.is_symlink():
+        if os.readlink(str(destino)) == str(alvo):
+            return
+        bk.dir.mkdir(parents=True, exist_ok=True)
+        with (bk.dir / "links.txt").open("a", encoding="utf-8") as f:
+            f.write("%s -> %s\n" % (destino, os.readlink(str(destino))))
+        destino.unlink()
+    elif destino.exists():
+        bk.guardar(destino, mover=True)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.symlink_to(alvo)
+
+
+def limpar_links(manter=()):
+    """Remove links do kit que não existem mais no repositório."""
+    for pasta in (CL / "agents", CL / "skills"):
+        for p in (pasta.iterdir() if pasta.is_dir() else ()):
+            if p.is_symlink() and os.readlink(str(p)).startswith(str(ATALHO) + os.sep) and p not in manter:
+                p.unlink()
+
+
+def aplicar_tudo(perfil):
+    # Lê e calcula tudo antes de mexer em qualquer arquivo.
+    atual, est = ler(CONFIG), ler(ESTADO)
+    novo = juntar(ler(REPO / "settings" / "base.json"), ler(REPO / "settings" / (perfil + ".json")))
+    avisos = []
+    antes = est.get("aplicado", {})
+    final = aplicar(atual, antes, novo, avisos)
+
+    CL.mkdir(parents=True, exist_ok=True)
+    bk = Backup()
+    ligar(ATALHO, REPO, bk)
+    lista = dict(itens())
+    for destino, alvo in lista.items():
+        ligar(destino, alvo, bk)
+    limpar_links(lista)
+    ligar(COMANDO, ATALHO / "kit", bk)
+
+    md = CL / "CLAUDE.md"
+    texto = md.read_text(encoding="utf-8") if md.exists() else ""
+    if IMPORTA not in texto.splitlines():
+        if md.exists():
+            bk.guardar(md)
+        md.write_text(IMPORTA + "\n" + ("\n" + texto if texto else ""), encoding="utf-8")
+    if final != atual:
+        if CONFIG.exists():
+            bk.guardar(CONFIG)
+        gravar(CONFIG, final)
+    gravar(ESTADO, {"perfil": perfil, "aplicado": novo})
+
+    for a in avisos:
+        print("  aviso: " + a)
+    if bk.dir.exists():
+        print("  backup: %s" % bk.dir)
+    print("Kit aplicado com o perfil '%s'." % perfil)
+
+
+def instalar(args):
+    if len(args) != 1 or args[0] not in PERFIS:
+        sys.exit("Uso: ./kit instalar max|pro")
+    aplicar_tudo(args[0])
+    print()
+    checar([])
+
+
+def sincronizar(args):
+    perfil = ler(ESTADO).get("perfil")
+    if perfil not in PERFIS:
+        sys.exit("O kit ainda não foi instalado aqui. Rode: ./kit instalar max|pro")
+    if git("rev-parse", "@{u}").returncode == 0:
+        r = git("pull", "--ff-only")
+        print(r.stdout.strip())
+        if r.returncode:
+            sys.exit("Não consegui atualizar. Resolva o git em %s e rode de novo." % REPO)
+        # O próprio kit pode ter mudado no pull: recomeça com a versão nova.
+        os.execv(sys.executable, [sys.executable, str(REPO / "kit"), "_aplicar", perfil])
+    print("Repositório sem remoto: aplicando só a versão local.")
+    aplicar_tudo(perfil)
+
+
+def checar(args):
+    ok = [True]
+
+    def item(bom, texto, dica="", grave=True):
+        print("%s %s%s" % ("[ok]  " if bom else "[ERRO]" if grave else "[veja]", texto, "" if bom or not dica else "\n       -> " + dica))
+        if not bom and grave:
+            ok[0] = False
+
+    est, cfg = ler(ESTADO), ler(CONFIG)
+    item(est.get("perfil") in PERFIS, "perfil: %s" % est.get("perfil"), "rode ./kit instalar max|pro")
+    ruins = [str(d) for d, a in itens() if not (d.is_symlink() and os.readlink(str(d)) == str(a) and d.exists())]
+    item(not ruins, "agentes e skills ligados", "kit sincronizar (%s)" % ", ".join(ruins))
+    md = CL / "CLAUDE.md"
+    texto = md.read_text(encoding="utf-8") if md.exists() else ""
+    item(IMPORTA in texto.splitlines(), "regras gerais importadas", "kit sincronizar")
+    item("guarda.py" in json.dumps(cfg.get("hooks", {})), "proteção de comandos ligada", "kit sincronizar")
+    item(shutil.which("claude") is not None, "Claude Code instalado", "https://code.claude.com/docs/en/setup")
+    if shutil.which("claude"):
+        v = subprocess.run(["claude", "--version"], stdout=subprocess.PIPE, universal_newlines=True).stdout.split(" ")[0].strip()
+        try:
+            novo = tuple(int(x) for x in v.split(".")) >= (2, 1, 280)
+        except ValueError:
+            novo = False
+        item(novo, "versão %s" % v, "rode: claude update (o kit foi feito para 2.1.280 ou mais nova)", False)
+    item(str(COMANDO.parent) in os.environ.get("PATH", "").split(os.pathsep), "~/.local/bin no PATH",
+         'adicione ao ~/.zshrc ou ~/.bashrc: export PATH="$HOME/.local/bin:$PATH"', False)
+    env = dict(cfg.get("env", {}))
+    env.update(os.environ)
+    desvio = [k for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", "CLAUDE_CONFIG_DIR") if env.get(k)]
+    item(not desvio, "nenhuma variável desviando a assinatura",
+         "%s definida: pode tirar o uso do seu plano, trocar o modelo ou a pasta de configuração" % ", ".join(desvio), False)
+    item("paseo" not in texto.lower(), "regras antigas sem conflito",
+         "~/.claude/CLAUDE.md ainda manda delegar pelo Paseo; apague esse trecho para usar os agentes nativos", False)
+    r = git("status", "--porcelain")
+    item(r.returncode == 0 and not r.stdout.strip(), "kit versionado e sem mudança pendente",
+         "em %s: git add, commit e push" % REPO, False)
+    print("\nTudo certo." if ok[0] else "\nHá algo para corrigir.")
+    if not ok[0]:
+        sys.exit(1)
+
+
+def remover(args):
+    est, atual = ler(ESTADO), ler(CONFIG)
+    avisos = []
+    final = aplicar(atual, est.get("aplicado", {}), {}, avisos)
+    bk = Backup()
+    if CONFIG.exists():
+        bk.guardar(CONFIG)
+        gravar(CONFIG, final)
+    limpar_links()
+    md = CL / "CLAUDE.md"
+    if md.exists():
+        bk.guardar(md)
+        resto = "\n".join(l for l in md.read_text(encoding="utf-8").splitlines() if l != IMPORTA).strip()
+        if resto:
+            md.write_text(resto + "\n", encoding="utf-8")
+        else:
+            md.unlink()
+    for p in (ATALHO, COMANDO):
+        if p.is_symlink():
+            p.unlink()
+    if ESTADO.exists():
+        ESTADO.unlink()
+    for a in avisos:
+        print("  aviso: " + a)
+    print("Kit removido. Configuração anterior e backups: %s" % (CL / "kit-backups"))
+
+
+if __name__ == "__main__":
+    acoes = {"instalar": instalar, "sincronizar": sincronizar, "checar": checar, "remover": remover,
+             "_aplicar": lambda a: aplicar_tudo(a[0])}
+    if len(sys.argv) < 2 or sys.argv[1] not in acoes:
+        sys.exit(__doc__)
+    acoes[sys.argv[1]](sys.argv[2:])

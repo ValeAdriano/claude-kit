@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="claude-kit: o mesmo Claude Code em todas as suas máquinas">
+  <rect width="1200" height="320" rx="18" fill="#17211d"/>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+    <text x="64" y="138" font-size="68" font-weight="700" fill="#f4efe3">claude-kit</text>
+    <text x="66" y="186" font-size="22" fill="#a9b8ae">O mesmo Claude Code em todas</text>
+    <text x="66" y="216" font-size="22" fill="#a9b8ae">as suas máquinas.</text>
+    <text x="690" y="84" font-size="17" fill="#a9b8ae">trabalho</text>
+    <text x="690" y="244" font-size="17" fill="#a9b8ae">pessoal</text>
+    <g fill="none" stroke="#55695f" stroke-width="3">
+      <path d="M770 78H850"/><path d="M770 238H850"/>
+    </g>
+    <g fill="none" stroke-width="5" stroke-linecap="round">
+      <path d="M862 78H930C980 78 975 158 1025 158H1120" stroke="#f2b544"/>
+      <path d="M862 238H930C980 238 975 158 1025 158" stroke="#6fc3a5"/>
+    </g>
+    <g fill="#17211d" stroke-width="5">
+      <circle cx="862" cy="78" r="10" stroke="#f2b544"/><circle cx="862" cy="238" r="10" stroke="#6fc3a5"/>
+      <circle cx="1025" cy="158" r="12" stroke="#f4efe3"/>
+    </g>
+    <circle cx="1120" cy="158" r="12" fill="#f2b544"/>
+    <text x="886" y="60" font-size="17" fill="#f2b544">max</text>
+    <text x="886" y="270" font-size="17" fill="#6fc3a5">pro</text>
+    <text x="1120" y="200" font-size="17" fill="#f4efe3" text-anchor="middle">kit</text>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+{
+  "model": "opusplan",
+  "modelSettings": {
+    "claude-opus-5-5": { "effortLevel": "medium" },
+    "claude-sonnet-5-5": { "effortLevel": "medium" }
+  },
+  "promptSuggestionEnabled": false,
+  "env": { "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet" }
+}
