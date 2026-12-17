@@ -6,6 +6,7 @@
 | Mudança em 3 ou mais arquivos | `/plano ...`, aprovar, `/clear`, `/entrega <arquivo do plano>` |
 | Branch pronta | `/integrar`, ou `/integrar dev` para parar na dev |
 | Parar aqui e continuar em outra máquina | `/bastao` aqui, `/retomar` lá |
+| Kit mudou no GitHub | `/atualizar` |
 | Mudou de assunto | `/clear` |
 | Limite subindo rápido | `/usage` e a barra de baixo |
 

@@ -4,7 +4,17 @@ Agentes, comandos, regras e proteções do Claude Code em um repositório só. V
 
 **[Instalar](docs/instalacao.md)** · [Usar no dia a dia](docs/uso.md) · [Personalizar](docs/personalizar.md) · [Por que é assim](docs/pesquisa.md)
 
-## Começar
+## Guia rápido
+
+| Situação | O que fazer |
+| --- | --- |
+| Máquina nova | [Instalar](#instalar-numa-máquina-nova) |
+| Máquina que já tem o kit | [Atualizar](#atualizar-uma-máquina-que-já-tem-o-kit): `/atualizar` |
+| Projeto que nunca usou o kit | `/projeto` dentro dele |
+| Uma tarefa | `/plano`, aprovar, `/entrega`, `/integrar` ([dia a dia](docs/uso.md)) |
+| Trocar de máquina no meio da tarefa | `/bastao` aqui, `/retomar` lá |
+
+### Instalar numa máquina nova
 
 Com o repositório já no seu GitHub:
 
@@ -17,6 +27,27 @@ cd ~/claude-kit
 Quer usar o kit também? Faça um fork para ter a sua cópia, onde você vai personalizar e dar push: `gh repo fork ValeAdriano/claude-kit --clone`, depois `cd claude-kit && ./kit instalar pro`.
 
 Máquina zerada, ou primeira vez subindo o kit? Siga o [passo a passo completo](docs/instalacao.md).
+
+### Atualizar uma máquina que já tem o kit
+
+Dentro do Claude Code, na pasta do projeto em que vai trabalhar:
+
+```text
+/atualizar
+```
+
+1. Confere se a pasta do kit está na `main` e sem mudança pendente. Se não estiver, para e pergunta.
+2. Baixa a versão nova e religa agentes, skills, settings e regras na pasta global (`~/.claude`). O que for substituído vai para `~/.claude/kit-backups/`.
+3. Roda o `kit checar` e aponta o trecho do seu `~/.claude/CLAUDE.md` pessoal que repete ou contradiz o kit.
+4. No projeto aberto, compara o `CLAUDE.md` com o modelo e sugere as skills da stack (React, shadcn, Figma) que faltam. Não instala nem muda nada sem sua confirmação.
+
+Só a parte global, sem olhar o projeto: `/atualizar global`. Pelo terminal, sem abrir o Claude:
+
+```bash
+kit sincronizar && kit checar
+```
+
+Depois de atualizar, reabra as sessões do Claude Code que estavam abertas para pegar as regras novas.
 
 ## Do pedido à main
 
@@ -38,6 +69,7 @@ flowchart LR
 | `/entrega` | Executa o plano em uma branch, com testes e revisão |
 | `/integrar` | Leva para a dev, exclui a branch e, com sua confirmação, leva para a main |
 | `/bastao` e `/retomar` | Param a tarefa em uma máquina e continuam em outra |
+| `/atualizar` | Baixa o kit, reaplica na pasta global e confere o projeto atual |
 
 ## Agentes por plano
 

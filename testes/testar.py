@@ -186,6 +186,12 @@ class Skills(unittest.TestCase):
                         if "://" not in alvo:
                             self.assertTrue((md.parent / alvo).exists(), "%s -> %s" % (md, alvo))
 
+    def test_comandos_no_readme(self):
+        readme = (RAIZ / "README.md").read_text()
+        for p in (RAIZ / "skills").glob("*/SKILL.md"):
+            if "disable-model-invocation: true" in p.read_text():
+                self.assertIn("`/%s`" % p.parent.name, readme)
+
 
 class Barra(unittest.TestCase):
     def test_dados_parciais(self):

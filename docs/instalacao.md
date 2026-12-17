@@ -147,4 +147,6 @@ E dentro do Claude: `/projeto`. Ele monta a tabela de testes por setor e anota a
 | Aviso de variável desviando a assinatura | Algo define `ANTHROPIC_BASE_URL` ou parecida, como um roteador de modelos. Remova para usar o seu plano. |
 | Aviso sobre o Paseo | Apague do `~/.claude/CLAUDE.md` o trecho que manda delegar pelo Paseo. |
 
+**Atualizar depois:** `/atualizar` dentro do Claude, ou `kit sincronizar` no terminal.
+
 **Desinstalar:** `kit remover`. O que foi substituído na instalação está em `~/.claude/kit-backups/`; o kit não devolve esses arquivos sozinho.
